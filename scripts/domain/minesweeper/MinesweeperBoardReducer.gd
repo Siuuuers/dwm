@@ -129,7 +129,7 @@ static func chord(board: Dictionary, cell_index: int, transaction_id: String) ->
 	if not revealed_set.has(cell_index):
 		return _fail(&"cell_not_revealed", "chord requires an already-revealed cell", {"cell_index": cell_index})
 	var count := 0
-	var neighbors := _SCHEMA.neighbors(cell_index, width, height)
+	var neighbors := _SCHEMA.neighbor_view(cell_index, width, height)
 	var flagged_neighbor_count := 0
 	var hidden_unflagged: Array[int] = []
 	for neighbor: int in neighbors:
@@ -284,11 +284,13 @@ static func _flood_reveal(pending_safe_cells: Array[int], revealed: Dictionary, 
 		width: int, height: int, blocked: Dictionary) -> void:
 	for cell: int in pending_safe_cells:
 		revealed[cell] = true
+	var rows := _SCHEMA.neighbor_rows(width, height)
 	while not pending_safe_cells.is_empty():
 		var cell: int = pending_safe_cells.pop_back()
 		if adjacency[cell] != 0:
 			continue
-		for neighbor: int in _SCHEMA.neighbors(cell, width, height):
+		var nearby: Array[int] = rows[cell] if not rows.is_empty() else _SCHEMA.neighbors(cell, width, height)
+		for neighbor in nearby:
 			if revealed.has(neighbor) or blocked.has(neighbor):
 				continue
 			revealed[neighbor] = true

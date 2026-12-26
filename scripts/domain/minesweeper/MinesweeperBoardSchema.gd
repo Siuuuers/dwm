@@ -45,6 +45,9 @@ const _ACTION_KEYS := ["transaction_id", "kind", "cell_index", "revision"]
 const _ACTION_KINDS := [&"reveal", &"set_flag", &"chord"]
 
 
+static var _adjacency := {8: null, 16: null, 18: null, 22: null}
+
+
 static func check_spec(spec: Dictionary, generator_only: bool = false) -> Dictionary:
 	var shape := check_keys(spec, GENERATOR_SPEC_KEYS if generator_only else _SPEC_KEYS, &"spec_member_set_invalid")
 	if not shape.ok: return shape
@@ -330,58 +333,53 @@ static func board_outcome(total_cells: int, mine_set: Dictionary, revealed_set: 
 static func adjacency_counts(mine_set: Dictionary, width: int, height: int) -> Array[int]:
 	var counts: Array[int] = []
 	counts.resize(width * height)
+	var rows := neighbor_rows(width, height)
 	for mine: int in mine_set:
-		var x := mine % width
-		var y := mine / width
-		if x > 0 and x + 1 < width and y > 0 and y + 1 < height:
-			var above := mine - width
-			var below := mine + width
-			counts[above - 1] += 1
-			counts[above] += 1
-			counts[above + 1] += 1
-			counts[mine - 1] += 1
-			counts[mine + 1] += 1
-			counts[below - 1] += 1
-			counts[below] += 1
-			counts[below + 1] += 1
-			continue
-		var first_x := maxi(0, x - 1)
-		var end_x := mini(width, x + 2)
-		for row in range(maxi(0, y - 1), mini(height, y + 2)):
-			var offset := row * width
-			for cell in range(offset + first_x, offset + end_x):
-				counts[cell] += 1
+		var cells: Array[int] = rows[mine] if not rows.is_empty() else _neighbor_indices(mine, width, height)
+		for cell in cells:
+			counts[cell] += 1
 	for mine: int in mine_set:
 		if mine >= 0 and mine < counts.size():
 			counts[mine] = 0
 	return counts
 
 
+static func neighbor_rows(width: int, height: int) -> Array:
+	if width != height or not _adjacency.has(width): return []
+	var cached: Variant = _adjacency[width]
+	if cached != null: return cached
+	var rows := []
+	rows.resize(width * width)
+	for cell in rows.size():
+		var row := _neighbor_indices(cell, width, width)
+		row.make_read_only()
+		rows[cell] = row
+	rows.make_read_only()
+	_adjacency[width] = rows
+	return rows
+
+
+static func neighbor_view(index: int, width: int, height: int) -> Array[int]:
+	var rows := neighbor_rows(width, height)
+	return _neighbor_indices(index, width, height) if rows.is_empty() else rows[index]
+
+
 static func neighbors(index: int, width: int, height: int) -> Array[int]:
+	var row := neighbor_view(index, width, height)
+	return row.duplicate() if row.is_read_only() else row
+
+
+static func _neighbor_indices(index: int, width: int, height: int) -> Array[int]:
 	var x := index % width
 	var y := index / width
-	var above := index - width
-	var below := index + width
-	if y > 0 and y + 1 < height:
-		if x > 0 and x + 1 < width:
-			return [above - 1, above, above + 1, index - 1, index + 1, below - 1, below, below + 1]
-		if width == 1: return [above, below]
-		if x == 0: return [above, above + 1, index + 1, below, below + 1]
-		return [above - 1, above, index - 1, below - 1, below]
-	if x > 0 and x + 1 < width:
-		if height == 1: return [index - 1, index + 1]
-		if y == 0: return [index - 1, index + 1, below - 1, below, below + 1]
-		return [above - 1, above, above + 1, index - 1, index + 1]
-	if width == 1:
-		if height == 1: return []
-		return [below if y == 0 else above]
-	if height == 1:
-		return [index + 1 if x == 0 else index - 1]
-	if y == 0:
-		if x == 0: return [index + 1, below, below + 1]
-		return [index - 1, below - 1, below]
-	if x == 0: return [above, above + 1, index + 1]
-	return [above - 1, above, index - 1]
+	var result: Array[int] = []
+	var left := maxi(0, x - 1)
+	var right := mini(width, x + 2)
+	for row in range(maxi(0, y - 1), mini(height, y + 2)):
+		for column in range(left, right):
+			var cell := row * width + column
+			if cell != index: result.append(cell)
+	return result
 
 
 static func check_keys(value: Dictionary, expected: Array, code: StringName) -> Dictionary:

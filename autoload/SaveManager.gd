@@ -1184,11 +1184,12 @@ func _prepare_restore_content(locator: Dictionary, expected_revision: String) ->
 		return read
 	if not expected_revision.is_empty() and str(read["value"]["revision"]) != expected_revision:
 		return _fail(&"stale_backup_target", "")
-	var parsed: Dictionary = _parsed_document_view(str(read["value"]["text"]))
+	var facts := {}
+	var parsed: Dictionary = _parsed_document_view(str(read["value"]["text"]), facts)
 	if not parsed.get("ok", false):
 		return _fail(&"corrupt_save_document", relative_path)
 
-	var admitted: Dictionary = SAVE_DOCUMENT_SCHEMA.load_current_bundle(parsed["value"])
+	var admitted: Dictionary = SAVE_DOCUMENT_SCHEMA.load_current_bundle(parsed["value"], facts.integral_float)
 	if not admitted.get("ok", false):
 		return admitted
 	return _prepare_restore_bundle(locator, admitted.value)
@@ -1287,23 +1288,24 @@ func _document_text_validator(text: String) -> Dictionary:
 		return validated
 	return {"ok": true, "code": &"ok", "value": validated["value"]["candidate"]}
 
-func _parsed_document_view(text: String) -> Dictionary:
+func _parsed_document_view(text: String, facts: Dictionary = {}) -> Dictionary:
 	var disabled := OS.get_environment("DWM_SAVE_PARSE_CACHE_DISABLED") == "1"
 	var profile := _save_load_profile_begin("document_parse")
 	if not profile.is_empty():
 		profile["cache_enabled"] = not disabled
 		profile["cache_hit"] = false
 	if disabled:
-		return _save_load_profile_finish(profile, STRICT_JSON.parse_object(text, true))
+		return _save_load_profile_finish(profile, STRICT_JSON.parse_object(text, true, facts))
 	for index: int in _document_parse_cache.size():
 		var entry: Dictionary = _document_parse_cache[index]
 		if entry["text"] == text:
 			_document_parse_cache.remove_at(index)
 			_document_parse_cache.append(entry)
 			if not profile.is_empty(): profile["cache_hit"] = true
+			facts.integral_float = entry.integral_float
 			var cached: Dictionary = entry["parsed"]
 			return _save_load_profile_finish(profile, cached)
-	var parsed := STRICT_JSON.parse_object(text, true)
+	var parsed := STRICT_JSON.parse_object(text, true, facts)
 	if not parsed.get("ok", false):
 		return _save_load_profile_finish(profile, parsed)
 	var text_bytes := text.to_utf8_buffer().size()
@@ -1315,7 +1317,7 @@ func _parsed_document_view(text: String) -> Dictionary:
 		var oldest: Dictionary = _document_parse_cache.pop_front()
 		_document_parse_cache_text_bytes -= int(oldest["text_bytes"])
 	_document_parse_cache.append({"text": text, "text_bytes": text_bytes,
-		"parsed": parsed})
+		"parsed": parsed, "integral_float": facts.integral_float})
 	_document_parse_cache_text_bytes += text_bytes
 	return _save_load_profile_finish(profile, parsed)
 

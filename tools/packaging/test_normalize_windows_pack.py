@@ -153,6 +153,22 @@ class WindowsPackTest(unittest.TestCase):
                 normalize(self.path)
                 self.assertEqual(self.path.read_bytes(), result)
 
+    def test_removed_editor_uids_do_not_block_compiled_script_aliases(self):
+        name = b'.godot/uid_cache.bin'
+        path = b'res://tests/unused.gd'
+        other = b'res://tests/other.gd'
+        # The next little-endian UID starts with "c", forming ".gdc" across records.
+        cache = (struct.pack('<IQI', 2, 1, len(path)) + path +
+                 struct.pack('<QI', 99, len(other)) + other)
+        script = b'scripts/Game.gdc'
+        remap = b'scripts/Game.gd.remap'
+        self.path.write_bytes(pack([(name, cache), (script, b'code'),
+                                    (remap, b'[remap]\npath="res://' + script + b'"')]))
+        expected = pack([(b'.0.gdc', b'code'), (name, bytes(4)), (remap, b'path="res://.0.gdc"')], [1, 0, 2])
+        for _ in range(2):
+            normalize(self.path)
+            self.assertEqual(self.path.read_bytes(), expected)
+
     def test_literal_script_reference_disables_renaming(self):
         target = b'scripts/FirstScript.gdc'
         remap = b'[remap]\npath="res://' + target + b'"'
@@ -385,10 +401,17 @@ func _initialize():
     def test_optional_shaders_match_only_known_versions(self):
         cache = struct.pack('<4sII', b'GDSC', 4, 1) + bytes(4)
         omitted = [(name, cache) for name in sorted(OPTIONAL_3D_CACHES)]
-        self.assertEqual(len(omitted), 9)
-        kept = [(name.rsplit(b'/', 1)[0] + b'/other.d3d12.cache', cache) for name, _ in omitted]
-        kept.append((b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/'
-                     b'de678811d1bad3cad4892a8db7b6ea0be197d51d.d3d12.cache', cache))
+        self.assertEqual(len(omitted), 10)
+        sky = b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/'
+        textured = b'6b847b83944af8d9a9af91a0871566e6070998ca.d3d12.cache'
+        self.assertIn(sky + textured, OPTIONAL_3D_CACHES)
+        groups = {name.rsplit(b'/', 1)[0] for name, _ in omitted}
+        kept = [(group + b'/other.d3d12.cache', cache) for group in groups]
+        kept.extend([
+            (sky + b'de678811d1bad3cad4892a8db7b6ea0be197d51d.d3d12.cache', cache),
+            (sky + b'03e3b11c69e24394b2d955a8c0ba85587bb70839.d3d12.cache', cache),
+            (b'.godot/shader_cache/SkyShaderRD/other/' + textured, cache),
+        ])
         kept.sort()
         self.path.write_bytes(pack(omitted + kept))
         normalize(self.path)

@@ -339,6 +339,27 @@ func test_history_pairs_languages_with_one_event_separator_and_preserves_source(
 	for child: Node in history._rows.get_children():
 		if child is HSeparator: separators += 1
 	assert_eq(separators, 1, "translations are presentations of one event")
+	var divider := history._rows.get_child(2)
+	var later := history._rows.get_child(3)
+	var changed := source.duplicate(true)
+	changed[0].secondary_text = ""
+	changed[1].secondary_text = "二"
+	changed[1].secondary_locale = "ja"
+	assert_true(history.present(changed))
+	assert_true(secondary.is_queued_for_deletion())
+	var added: RichTextLabel = history._rows.get_node("Secondary1")
+	assert_eq(history._rows.get_children(), [primary, divider, later, added])
+	assert_eq(added.language, "ja")
+	assert_eq(added.get_parsed_text(), "二")
+	assert_true(history.present(source))
+	assert_true(added.is_queued_for_deletion())
+	var restored: RichTextLabel = history._rows.get_node("Secondary0")
+	assert_eq(history._rows.get_children(), [primary, restored, divider, later])
+	assert_eq(restored.language, "zh-HK")
+	assert_eq(restored.get_parsed_text(), source[0].secondary_text)
+	assert_true(history.present([source[0].text]))
+	assert_eq(history._rows.get_children(), [primary])
+	await get_tree().process_frame
 
 func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_presentation() -> void:
 	var history := HISTORY.new()
@@ -356,11 +377,14 @@ func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_pre
 	assert_same(history._rows.get_node("Caption0"), original)
 	assert_true(history.reading_scroll.has_focus())
 	assert_gt(history.close_button.generation, generation)
+	var secondary := history._rows.get_node("Secondary0")
 	source[0].secondary_text = "Updated"
 	assert_true(history.present(source))
 	assert_eq(history._rows.get_node("Secondary0").get_parsed_text(), "Updated")
 	source[0].secondary_locale = "ja"
 	assert_true(history.present(source))
+	assert_same(history._rows.get_node("Caption0"), original)
+	assert_same(history._rows.get_node("Secondary0"), secondary)
 	assert_eq(history._rows.get_node("Secondary0").language, "ja")
 	source[0].secondary_text = ""
 	assert_true(history.present(source))
@@ -405,6 +429,76 @@ func test_history_scroll_range_matches_rewrapped_rows_before_the_first_scroll() 
 	assert_true(bar.visible)
 	assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
 	assert_eq(history.reading_scroll.scroll_vertical, 0)
+
+func test_history_font_switch_retains_both_languages_and_reflows_the_scroll_range() -> void:
+	const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	var pair := {"text": "A long caption for testing text layout. ".repeat(3), "content_locale": "en",
+		"secondary_text": "一二三四五六七八九十".repeat(3), "secondary_locale": "ja"}
+	var rows := []
+	for index in 18: rows.append(pair)
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	assert_true(history.present(rows))
+	var mounted := history._rows.get_children()
+	for style: String in ["readable", "pixel"]:
+		history.dismiss()
+		assert_true(_localization.set_font_style(style).ok)
+		assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+		assert_true(history.present(rows))
+		for frame in 6: await get_tree().process_frame
+		assert_eq(history._rows.get_child_count(), mounted.size())
+		for index in mounted.size():
+			var child: Node = history._rows.get_child(index)
+			assert_same(child, mounted[index])
+			if child is RichTextLabel:
+				var font := TYPOGRAPHY.story_font(child.language, 125, style)
+				assert_same(child.get_theme_font("normal_font"), font)
+				assert_same(child.get_theme_font("bold_font"), font)
+				assert_eq(child.get_parsed_text(), pair.text if child.language == "en" else pair.secondary_text)
+		var bar := history.reading_scroll.get_v_scroll_bar()
+		assert_true(bar.visible)
+		assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
+		assert_eq(history.reading_scroll.scroll_vertical, 0)
+
+
+func test_history_language_swap_keeps_controls_and_reflows_translated_rows() -> void:
+	const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
+	var history := HISTORY.new()
+	add_child_autofree(history)
+	var theme := THEME.build("en", 100, "AfterHours")
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	var rows := []
+	for i in 18:
+		rows.append({"text": "First", "content_locale": "en", "secondary_text": "一", "secondary_locale": "ja"})
+	assert_true(history.present(rows))
+	var mounted := history._rows.get_children()
+	history.dismiss()
+	assert_true(_localization.set_font_style("readable").ok)
+	assert_true(history.configure(theme, _localization, _input_owner, _admission.is_admitted))
+	for row: Dictionary in rows:
+		row.content_locale = "ja"
+		row.text = "一二三四五六七八九十".repeat(6)
+		row.secondary_locale = "en"
+		row.secondary_text = "First [b]"
+	assert_true(history.present(rows))
+	for frame in 6: await get_tree().process_frame
+	assert_eq(history._rows.get_children(), mounted)
+	for index in rows.size():
+		var primary: RichTextLabel = mounted[index * 3]
+		var secondary: RichTextLabel = mounted[index * 3 + 1]
+		assert_eq(primary.language, "ja")
+		assert_eq(secondary.language, "en")
+		assert_eq(primary.get_parsed_text(), rows[index].text)
+		assert_eq(secondary.get_parsed_text(), rows[index].secondary_text)
+		assert_same(primary.get_theme_font("normal_font"), TYPOGRAPHY.story_font("ja", 125, "readable"))
+		assert_same(secondary.get_theme_font("normal_font"), TYPOGRAPHY.story_font("en", 125, "readable"))
+	var bar := history.reading_scroll.get_v_scroll_bar()
+	assert_true(bar.visible)
+	assert_eq(bar.max_value, history._rows.get_child(-1).get_rect().end.y)
+	assert_eq(history.reading_scroll.scroll_vertical, 0)
+
 
 func test_history_recolors_mounted_labels_and_rules_without_replacing_them() -> void:
 	var history := HISTORY.new()

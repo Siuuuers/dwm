@@ -26,6 +26,7 @@ OPTIONAL_3D_CACHES = frozenset({
     b'.godot/shader_cache/Fsr2RcasPassShaderRD/b2b9c2dbcf61b422fa22aadbfefd75dcf73120ffcc9b6d6b3ae251a1c3b091a7/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
     b'.godot/shader_cache/Fsr2ReconstructPreviousDepthPassShaderRD/696549826dfa212243f6aaca43553fe1b4e35f3b0f848a30cac71af75c979104/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
     b'.godot/shader_cache/Fsr2TcrAutogenPassShaderRD/1ddf023abd1d246190d528e8d06b38da222148c759ca42852bd25aa4d9dc48cb/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/6b847b83944af8d9a9af91a0871566e6070998ca.d3d12.cache',
     b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/e105b1e014f9523daf8d734c2f2dc115ba341902.d3d12.cache',
 })
 
@@ -177,7 +178,7 @@ def number_paths(aliases, paths):
 PRIVATE_REFERENCES = re.compile(rb'\.gdc|\.godot/imported/|\.godot/exported/')
 
 
-def compact_remaps(source, entries, names, base, directory):
+def compact_remaps(source, entries, names, indexes):
     targets = {}
     aliases = {}
     scripts = []
@@ -203,7 +204,13 @@ def compact_remaps(source, entries, names, base, directory):
         elif target.endswith(b'.gdc') and target == name[:-6] + b'c' and target in names:
             scripts.append(target)
     if exported or scripts or imports:
-        references = Counter(match[0] for match in PRIVATE_REFERENCES.finditer(source, base, directory))
+        # Only references in retained file contents can require the original paths.
+        references = Counter()
+        for start, size, name, _ in entries:
+            payload = indexes.get(name)
+            if payload is None:
+                payload = memoryview(source)[start:start + size]
+            references.update(match[0] for match in PRIVATE_REFERENCES.finditer(payload))
         if references[b'.godot/exported/'] == len(exported):
             number_paths(aliases, set(exported))
         if references[b'.gdc'] == len(scripts):
@@ -261,7 +268,10 @@ def normalize(path):
     if end != directory:
         raise ValueError('Unexpected gap before pack directory')
 
-    aliases, remaps = compact_remaps(source, entries, names, base, directory)
+    indexes = {name: INDEX_BUILDERS[name](source[start:start + size], names)
+               for start, size, name, _ in entries if name in INDEX_BUILDERS}
+    aliases, remaps = compact_remaps(source, entries, names, indexes)
+    remaps.update(indexes)
     payloads = []
     offset = base
     payloads_changed = False
@@ -278,16 +288,14 @@ def normalize(path):
         payload = original
         timeline = name.startswith(b'dialogic/timelines/authored_week/') and name.endswith(b'.dtl')
         fallback = FALLBACK_FONT.fullmatch(name)
-        if timeline or fallback or name in INDEX_BUILDERS or name in remaps:
+        if timeline or fallback or name in remaps:
             data = source[start:start + size]
             if fallback:
                 payload = pack_fallback_font(data)
             elif timeline:
                 payload = pack_timeline(data)
-            elif name in remaps:
-                payload = remaps[name]
             else:
-                payload = INDEX_BUILDERS[name](data, names)
+                payload = remaps[name]
             size = len(payload)
             checksum = digest(payload)
         elif name.startswith(b'.godot/shader_cache/') and name.endswith(b'.d3d12.cache'):

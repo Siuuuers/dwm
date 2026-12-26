@@ -221,3 +221,20 @@ func test_primitive_tree_checks_typed_and_nested_values_in_insertion_order() -> 
 	assert_eq(schema.validate_primitive_tree(input).message, "unsupported type at $.later[0]")
 	input.later = [{"key": PackedInt32Array([1])}]
 	assert_eq(schema.validate_primitive_tree(input).message, "unsupported type at $.later[0].key")
+
+
+func test_frozen_recovery_snapshots_preserve_distinct_checkpoints_and_canonical_bytes() -> void:
+	var earlier := [_bundle(2), _bundle(3), _bundle(4), _bundle(5)]
+	var built := SCHEMA.build(&"slot", 1, &"manual", _bundle(6), earlier)
+	assert_true(built.ok)
+	if not built.ok: return
+	var text: String = WRITER.stringify(built.value).value
+	var parsed := StrictJson.parse_object(text, true)
+	assert_true(parsed.ok)
+	if not parsed.ok: return
+	assert_true(SCHEMA.validate(parsed.value).ok)
+	assert_eq(WRITER.stringify(parsed.value).value, text)
+	for i in earlier.size():
+		var saved: Dictionary = parsed.value.recovery_journal[i].snapshot
+		assert_eq(saved.checkpoint_id, earlier[i].snapshot.checkpoint_id)
+		assert_eq(saved.checkpoint_sequence, i + 2)

@@ -113,3 +113,32 @@ func _mounted_panel() -> Control:
 	grid.cell_action_requested.emit(&"reveal", 0, grid.projection.revision)
 	assert_eq(grid.projection.revision, 1)
 	return panel
+
+
+func test_board_score_and_frozen_counts() -> void:
+	const PERFORMANCE := preload("res://scripts/domain/minesweeper/BoardPerformance.gd")
+	const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
+	const READ_ONLY := preload("res://scripts/domain/ReadOnlyData.gd")
+	const MINES := {8: 10, 16: 40, 18: 36, 22: 99}
+	const SCORES := {8: 15, 16: 168, 18: 7, 22: 350}
+	for width: int in MINES:
+		var mines := {}
+		for i in MINES[width]:
+			mines[(i * 37) % (width * width)] = true
+		var counts := SCHEMA.adjacency_counts(mines, width, width)
+		var board := {"width": width, "height": width, "adjacency_counts": counts, "mine_indices": mines.keys()}
+		READ_ONLY.freeze(board)
+		for sample in 12:
+			var start := Time.get_ticks_usec()
+			var score := 0
+			for i in 500:
+				score = PERFORMANCE.three_bv(board)
+			var score_us := Time.get_ticks_usec() - start
+			var checked := 0
+			start = Time.get_ticks_usec()
+			for i in 2000:
+				if READ_ONLY.containers_are_read_only(counts): checked += 1
+			var check_us := Time.get_ticks_usec() - start
+			assert_eq(score, SCORES[width])
+			assert_eq(checked, 2000)
+			print("width=%d sample=%d score=%d score_us=%d check_us=%d" % [width, sample, score, score_us, check_us])

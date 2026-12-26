@@ -1,8 +1,9 @@
 class_name StrictJson
 extends RefCounted
 
-static func parse_object(text: String, read_only: bool = false) -> Dictionary:
-	var result := _Parser.new(text, read_only).parse_document()
+static func parse_object(text: String, read_only: bool = false, facts: Dictionary = {}) -> Dictionary:
+	var parser := _Parser.new(text, read_only)
+	var result := parser.parse_document()
 	if not result.get("ok", false):
 		return result
 	if typeof(result["value"]) != TYPE_DICTIONARY:
@@ -13,6 +14,7 @@ static func parse_object(text: String, read_only: bool = false) -> Dictionary:
 			"line": 1,
 			"column": 1,
 		}
+	facts.integral_float = parser.has_integral_float
 	if read_only: result.make_read_only()
 	return result
 
@@ -22,10 +24,18 @@ static func _parse_value_document(text: String) -> Dictionary:
 class _Parser:
 	extends RefCounted
 
+	const MIN_REUSE_DOCUMENT_LENGTH := 8192
+	const PREFIX_LENGTH := 64
+	const MAX_REUSED_LENGTH := 8192
+	const MAX_PREFIXES := 4096
+
 	var _text: String
 	var _failure: Dictionary = {}
+	var has_integral_float := false
 	var _read_only: bool
 	var _length: int
+	var _objects_by_prefix: Dictionary[String, Dictionary] = {}
+	var _reuse_objects: bool
 	var _index := 0
 	var _next_escape_or_invalid_scalar := -1
 	static var _escape_or_invalid_scalar := RegEx.create_from_string("[\\x00-\\x1F\\x5C\\x{D800}-\\x{DFFF}]")
@@ -37,6 +47,7 @@ class _Parser:
 		_text = text
 		_length = text.length()
 		_read_only = read_only
+		_reuse_objects = read_only and _length >= MIN_REUSE_DOCUMENT_LENGTH
 
 	func parse_document() -> Dictionary:
 		var value: Variant = _parse_value(_next_non_whitespace())
@@ -62,6 +73,16 @@ class _Parser:
 		return _error(&"unexpected_token", "Expected a JSON value")
 
 	func _parse_object_value() -> Variant:
+		var start := _index
+		var prefix := ""
+		if _reuse_objects:
+			prefix = _text.substr(start, PREFIX_LENGTH)
+			var previous: Variant = _objects_by_prefix.get(prefix)
+			if previous != null:
+				var length: int = previous.length
+				if length <= _length - start and _text.substr(start, length) == _text.substr(previous.start, length):
+					_index += length
+					return previous.value
 		_index += 1
 		var output := {}
 		while true:
@@ -111,6 +132,10 @@ class _Parser:
 		_index += 1
 		if _read_only:
 			output.make_read_only()
+			var length := _index - start
+			if _reuse_objects and length >= PREFIX_LENGTH and length <= MAX_REUSED_LENGTH \
+					and _objects_by_prefix.size() < MAX_PREFIXES:
+				_objects_by_prefix[prefix] = {&"start": start, &"length": length, &"value": output}
 		return output
 
 	func _parse_array() -> Variant:
@@ -279,6 +304,7 @@ class _Parser:
 			var float_value := token.to_float()
 			if not is_finite(float_value):
 				return _error(&"non_finite_number", "JSON number is not finite")
+			if float_value == floorf(float_value): has_integral_float = true
 			return float_value
 		var maximum := "9223372036854775808" if negative else "9223372036854775807"
 		if digit_count > 19 or token.trim_prefix("-") > maximum:

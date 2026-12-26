@@ -209,6 +209,9 @@ static func scene_frame_key(occurrence_id: String, entry_id: String) -> String:
 	return encoded.value
 
 static func decode_scene_frame_key(key: String) -> Dictionary:
+	var last := _last_frame_key
+	if last.get("key") == key:
+		return {"ok": true, "value": {"occurrence_id": last.occurrence_id, "entry_id": last.entry_id}}
 	var decoded := STRICT_JSON._parse_value_document(key)
 	if not decoded.get("ok", false) or not decoded.value is Array or decoded.value.size() != 2:
 		return {"ok": false, "code": &"caption_entry_context_invalid"}

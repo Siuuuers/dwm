@@ -201,7 +201,7 @@ static func _current_lifecycle_shape(lifecycle: Variant) -> bool:
 	if not lifecycle is Dictionary: return false
 	return _scene_keys(lifecycle, SCENE_LIFECYCLE_KEYS + ["completed_registration_sha256"] if lifecycle.has("completed_registration_sha256") else SCENE_LIFECYCLE_KEYS)
 
-static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false) -> Dictionary:
+static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false, normalize_numbers: bool = true) -> Dictionary:
 	if snapshot.get("schema_version") != SCENE_SCHEMA_VERSION:
 		return _fail(&"unsupported_schema_version", str(snapshot.get("schema_version")))
 	var facts := {}
@@ -209,7 +209,7 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 		var primitive := _scan_primitives(snapshot, "$", facts)
 		if not primitive.ok: return primitive
 	var candidate := snapshot
-	if trusted or facts.has("integral_float"):
+	if (trusted and normalize_numbers) or facts.has("integral_float"):
 		candidate = _normalize_integral_floats(snapshot)
 	if not _current_lifecycle_shape(candidate.get("lifecycle")):
 		return _fail(&"invalid_lifecycle", "current Run9 lifecycle is required")
@@ -246,16 +246,15 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 	if not progress_error.is_empty(): return _fail(&"invalid_gameplay", progress_error)
 	var selected := SCENE_MANIFEST.scene_contract_tables()
 	if not selected.ok: return selected
-	if not trusted and candidate.scene.registration_sha256 == SCENE_MANIFEST.scene_registration_fingerprint():
+	var current_registration: bool = candidate.scene.registration_sha256 == SCENE_MANIFEST.scene_registration_fingerprint()
+	if not trusted and current_registration:
 		var current := validate_current_scene(candidate.scene, selected.bundle)
 		if not current.ok: return current
 		var binding := _validate_scene_challenge_binding(candidate.scene, gameplay, selected.bundle)
 		if not binding.ok: return binding
-		var reading: Dictionary = SCENE_READING.expanded_checkpoint_view(candidate.narrative_checkpoint)
-		if not reading.ok: return reading
 	var recovered_line := ""
-	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
-		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint)
+	if not trusted or not current_registration:
+		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint, current_registration)
 		if not normalized.ok: return normalized
 		var reading: Dictionary = normalized.value.checkpoint
 		var scene: Dictionary = candidate.scene

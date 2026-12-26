@@ -1,10 +1,21 @@
 extends SceneTree
 
+const SCHEMA := preload("res://scripts/domain/minesweeper/MinesweeperBoardSchema.gd")
 const KERNEL := preload("res://scripts/domain/minesweeper/MinesweeperGeneratorKernel.gd")
 
 
 func _initialize() -> void:
-	for width: int in [8, 16, 22]:
+	for width: int in [8, 16, 18, 22]:
+		var baseline := OS.get_static_memory_usage()
+		var first := Time.get_ticks_usec()
+		var rows := SCHEMA.neighbor_rows(width, width)
+		var elapsed := Time.get_ticks_usec() - first
+		var allocated := OS.get_static_memory_usage() - baseline
+		if rows.size() != width * width or not is_same(rows, SCHEMA.neighbor_rows(width, width)):
+			push_error("Missing or rebuilt neighbor rows")
+			quit(1)
+			return
+		print("width=%d rows_us=%d rows_bytes=%d" % [width, elapsed, allocated])
 		for sample in 7:
 			var start := Time.get_ticks_usec()
 			for i in 3000:

@@ -526,6 +526,12 @@ func test_repeated_frame_keys_bind_both_ids_and_require_canonical_input() -> voi
 		var decoded := LEDGER.decode_scene_frame_key(key)
 		assert_eq(decoded.value, {"occurrence_id": pair[0], "entry_id": pair[1]})
 		decoded.value.entry_id = "changed"
+		var repeated := LEDGER.decode_scene_frame_key(key)
+		assert_eq(repeated.value, {"occurrence_id": pair[0], "entry_id": pair[1]})
+		assert_not_same(decoded.value, repeated.value)
 		assert_eq(LEDGER.scene_frame_key(pair[0], pair[1]), key)
+		LEDGER.scene_frame_key("different", ENTRY)
+		assert_eq(LEDGER.decode_scene_frame_key(key), repeated)
+		assert_eq(LEDGER.decode_scene_frame_key(key + " ").code, &"caption_entry_context_invalid")
 	assert_eq(LEDGER.scene_frame_key(visit, " "), "")
 	assert_eq(LEDGER.scene_frame_key("", ENTRY), "")
