@@ -211,10 +211,10 @@ static func placement_pool(forced_cell: int, zero_mode: bool, width: int, height
 
 static func _placement_pool(forced_cell: int, cells: int, excluded: Array[int]) -> PackedInt32Array:
 	var pool := _cell_order.slice(0, cells) if cells <= _cell_order.size() else PackedInt32Array(range(cells))
-	# Removing neighbors in descending order shifts the forced cell left once per lower index.
+	var lower_neighbors := excluded.bsearch(forced_cell)
 	for i in range(excluded.size() - 1, -1, -1):
 		pool.remove_at(excluded[i])
-	pool.remove_at(forced_cell - excluded.bsearch(forced_cell))
+	pool.remove_at(forced_cell - lower_neighbors)
 	return pool
 
 
