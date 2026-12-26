@@ -197,18 +197,21 @@ func _refresh_rows(rows: Array[Array], same_style: bool) -> void:
 		var prior := _mounted_rows[index]
 		var bilingual := not str(row[SECONDARY_TEXT]).is_empty()
 		var was_bilingual := not str(prior[SECONDARY_TEXT]).is_empty()
-		if bilingual != was_bilingual: break
 		if row[TEXT] != prior[TEXT] and row[CONTENT_LOCALE] == prior[CONTENT_LOCALE]: break
 		if index > 0: controls += 1
 		if not same_style or row != prior:
 			_update_caption(_rows.get_child(controls), row, prior, TEXT, same_style)
-			if bilingual: _update_caption(_rows.get_child(controls + 1), row, prior, SECONDARY_TEXT, same_style)
+			if bilingual and was_bilingual:
+				_update_caption(_rows.get_child(controls + 1), row, prior, SECONDARY_TEXT, same_style)
+			elif bilingual:
+				_add_caption(str(row[SECONDARY_TEXT]), str(row[SECONDARY_LOCALE]), "Secondary%d" % index,
+					_rows.get_child(controls))
+			elif was_bilingual:
+				_remove_control(controls + 1)
 		controls += 2 if bilingual else 1
 		retained += 1
 	while _rows.get_child_count() > controls:
-		var child := _rows.get_child(-1)
-		_rows.remove_child(child)
-		child.queue_free()
+		_remove_control(-1)
 	for index: int in range(retained, rows.size()):
 		var row: Array = rows[index]
 		if index > 0:
@@ -229,7 +232,12 @@ func _update_caption(label: RichTextLabel, row: Array, prior: Array, field: int,
 	if row[field] != prior[field]:
 		_set_caption_text(label, str(row[field]))
 
-func _add_caption(text: String, locale: String, node_name: String) -> void:
+func _remove_control(index: int) -> void:
+	var child := _rows.get_child(index)
+	_rows.remove_child(child)
+	child.queue_free()
+
+func _add_caption(text: String, locale: String, node_name: String, after: Node = null) -> void:
 	var label := RichTextLabel.new()
 	label.name = node_name
 	label.bbcode_enabled = true
@@ -245,7 +253,8 @@ func _add_caption(text: String, locale: String, node_name: String) -> void:
 	label.add_theme_constant_override(&"outline_size", 0)
 	label.language = locale.replace("_", "-")
 	_apply_font(label)
-	_rows.add_child(label)
+	if after == null: _rows.add_child(label)
+	else: after.add_sibling(label)
 	_set_caption_text(label, text)
 
 func _set_caption_text(label: RichTextLabel, text: String) -> void:

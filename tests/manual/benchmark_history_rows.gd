@@ -43,6 +43,8 @@ func _run() -> void:
 		var valid := rows.size() == size
 		if valid and OS.get_cmdline_user_args().has("--font"):
 			valid = await _measure_font(screen, rows, themes[0], services, admitted)
+		elif valid and OS.get_cmdline_user_args().has("--toggle"):
+			valid = await _measure_language(screen, rows, true)
 		elif valid and OS.get_cmdline_user_args().has("--language"):
 			valid = await _measure_language(screen, rows)
 		elif valid and OS.get_cmdline_user_args().has("--palette"):
@@ -118,27 +120,33 @@ func _measure_font(screen: Control, rows: Array[Dictionary], theme: Theme, servi
 	return true
 
 
-func _measure_language(screen: Control, rows: Array[Dictionary]) -> bool:
-	var swapped: Array[Dictionary] = []
+func _measure_language(screen: Control, rows: Array[Dictionary], toggle: bool = false) -> bool:
+	var alternate: Array[Dictionary] = []
 	for row in rows:
-		swapped.append({"text": row.secondary_text, "content_locale": "ja",
-			"secondary_text": row.text, "secondary_locale": "en"})
+		if toggle:
+			alternate.append({"text": row.text, "content_locale": "en"})
+		else:
+			alternate.append({"text": row.secondary_text, "content_locale": "ja",
+				"secondary_text": row.text, "secondary_locale": "en"})
 	if not screen.present(rows): return false
 	for sample in 14:
 		await process_frame
 		screen.dismiss()
-		var next: Array[Dictionary] = swapped if sample % 2 == 0 else rows
+		var next: Array[Dictionary] = alternate if sample % 2 == 0 else rows
 		var before := OS.get_static_memory_usage()
 		var started := Time.get_ticks_usec()
 		if not screen.present(next): return false
 		var elapsed := Time.get_ticks_usec() - started
 		var delta := OS.get_static_memory_usage() - before
-		if screen._rows.get_child_count() != rows.size() * 3 - 1: return false
+		var stride := 2 if toggle and sample % 2 == 0 else 3
+		if screen._rows.get_child_count() != rows.size() * stride - 1: return false
 		for index in next.size():
-			var primary: RichTextLabel = screen._rows.get_child(3 * index)
-			var secondary: RichTextLabel = screen._rows.get_child(3 * index + 1)
-			if primary.language != next[index].content_locale or secondary.language != next[index].secondary_locale \
-					or primary.text != STORY.display_markup(next[index].text) \
+			var primary: RichTextLabel = screen._rows.get_child(stride * index)
+			if primary.language != next[index].content_locale or primary.text != STORY.display_markup(next[index].text):
+				return false
+			if stride == 2: continue
+			var secondary: RichTextLabel = screen._rows.get_child(stride * index + 1)
+			if secondary.language != next[index].secondary_locale \
 					or secondary.text != STORY.display_markup(next[index].secondary_text): return false
-		print("LANGUAGE ", rows.size(), " ", sample, " us=", elapsed, " delta_bytes=", delta)
+		print("TOGGLE " if toggle else "LANGUAGE ", rows.size(), " ", sample, " us=", elapsed, " delta_bytes=", delta)
 	return true

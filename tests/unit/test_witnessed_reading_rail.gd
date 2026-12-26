@@ -339,6 +339,27 @@ func test_history_pairs_languages_with_one_event_separator_and_preserves_source(
 	for child: Node in history._rows.get_children():
 		if child is HSeparator: separators += 1
 	assert_eq(separators, 1, "translations are presentations of one event")
+	var divider := history._rows.get_child(2)
+	var later := history._rows.get_child(3)
+	var changed := source.duplicate(true)
+	changed[0].secondary_text = ""
+	changed[1].secondary_text = "二"
+	changed[1].secondary_locale = "ja"
+	assert_true(history.present(changed))
+	assert_true(secondary.is_queued_for_deletion())
+	var added: RichTextLabel = history._rows.get_node("Secondary1")
+	assert_eq(history._rows.get_children(), [primary, divider, later, added])
+	assert_eq(added.language, "ja")
+	assert_eq(added.get_parsed_text(), "二")
+	assert_true(history.present(source))
+	assert_true(added.is_queued_for_deletion())
+	var restored: RichTextLabel = history._rows.get_node("Secondary0")
+	assert_eq(history._rows.get_children(), [primary, restored, divider, later])
+	assert_eq(restored.language, "zh-HK")
+	assert_eq(restored.get_parsed_text(), source[0].secondary_text)
+	assert_true(history.present([source[0].text]))
+	assert_eq(history._rows.get_children(), [primary])
+	await get_tree().process_frame
 
 func test_history_reopen_reuses_matching_rows_and_refreshes_changed_text_and_presentation() -> void:
 	var history := HISTORY.new()
