@@ -74,17 +74,11 @@ def copy_export_deflate(source_path, entries, archive):
     return True
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("validated_zip", type=Path)
-    parser.add_argument("output_directory", type=Path)
-    args = parser.parse_args()
-    output = args.output_directory
-    output.mkdir(parents=True, exist_ok=False)
+def stage(validated_zip, output):
     game = output / "game-build"
     game.mkdir()
     archive = output / "game-build.zip"
-    with zipfile.ZipFile(args.validated_zip) as source:
+    with zipfile.ZipFile(validated_zip) as source:
         names = source.namelist()
         if len(names) != len(set(names)):
             raise ValueError("Duplicate input members")
@@ -107,15 +101,12 @@ def main():
                 raise ValueError("Unexpected runtime member: " + name)
             destination = game / name
             destination.parent.mkdir(parents=True, exist_ok=True)
-            with source.open(name) as member, tempfile.TemporaryFile(dir=output) as verified:
-                checksum = digest(member, verified)
-                if verified.tell() != record["bytes"] or checksum != record["sha256"]:
+            with source.open(name) as member, destination.open("xb") as staged:
+                checksum = digest(member, staged)
+                if staged.tell() != record["bytes"] or checksum != record["sha256"]:
                     raise ValueError("Validated bytes changed: " + name)
-                verified.seek(0)
-                with destination.open("xb") as staged:
-                    shutil.copyfileobj(verified, staged)
         entries = [source.getinfo(name) for name in sorted(expected)]
-    if not copy_export_deflate(args.validated_zip, entries, archive):
+    if not copy_export_deflate(validated_zip, entries, archive):
         with zipfile.ZipFile(archive, "w") as target:
             for name in sorted(expected):
                 entry = zipfile.ZipInfo(name)
@@ -139,6 +130,21 @@ def main():
                "zip_sha256": archive_hash, "zip_bytes": archive.stat().st_size,
                "removed": ["validation.json"], "launch_executable": "DWM.exe"}
     (output / "package-receipt.json").write_text(json.dumps(summary, indent=2) + "\n")
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("validated_zip", type=Path)
+    parser.add_argument("output_directory", type=Path)
+    args = parser.parse_args()
+    output = args.output_directory
+    output.mkdir(parents=True, exist_ok=False)
+    with tempfile.TemporaryDirectory(dir=output) as work:
+        staging = Path(work)
+        summary = stage(args.validated_zip, staging)
+        for name in ("game-build", "game-build.zip", "package-receipt.json"):
+            (staging / name).rename(output / name)
     print(json.dumps(summary))
 
 

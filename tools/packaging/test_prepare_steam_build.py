@@ -24,7 +24,7 @@ class SteamStagingTest(unittest.TestCase):
             "x86_64/D3D12Core.dll": b"renderer",
         }
 
-    def stage(self, label, *, tamper=False, smoke=True, deflated=False, year=1980):
+    def stage(self, label, *, tamper=None, smoke=True, deflated=False, year=1980):
         source = self.root / (label + ".zip")
         records = [{"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
                    for name, data in self.files.items()]
@@ -34,7 +34,7 @@ class SteamStagingTest(unittest.TestCase):
                 entry = zipfile.ZipInfo(name, (year, 1, 1, 0, 0, 0))
                 if deflated:
                     entry.compress_type = zipfile.ZIP_DEFLATED
-                archive.writestr(entry, b"wrong" if tamper and name == "DWM.exe" else data, compresslevel=1)
+                archive.writestr(entry, b"wrong" if tamper == name else data, compresslevel=1)
             archive.writestr("validation.json", json.dumps({
                 "ok": True, "smoke": {"ok": smoke}, "files": records, "commit": "fixture",
             }))
@@ -81,8 +81,14 @@ class SteamStagingTest(unittest.TestCase):
                          (self.root / "stored/game-build.zip").read_bytes())
 
     def test_changed_executable_is_not_staged(self):
-        self.assertIn("Validated bytes changed", self.stage("changed", tamper=True).stderr)
+        self.assertIn("Validated bytes changed", self.stage("changed", tamper="DWM.exe").stderr)
         self.assertFalse((self.root / "changed/game-build/DWM.exe").exists())
+
+    def test_late_validation_failure_leaves_no_partial_game_or_archive(self):
+        result = self.stage("late", tamper="x86_64/D3D12Core.dll", deflated=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Validated bytes changed: x86_64/D3D12Core.dll", result.stderr)
+        self.assertEqual(list((self.root / "late").iterdir()), [])
 
     def test_failed_smoke_and_unexpected_dll_are_refused(self):
         self.assertIn("did not pass validation", self.stage("failed", smoke=False).stderr)

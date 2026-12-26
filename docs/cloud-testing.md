@@ -255,10 +255,13 @@ file extension and then path to improve archive compression and make the
 physical order independent of the editor scan. The normalizer omits the D3D12 caches for
 the pinned Forward+ advanced 3D shader group (group 1 of
 `SceneForwardClusteredShaderRD`). The current 2D game loads the base group.
-The normalizer also skips the eight exact FSR2 caches and the procedural
-sky cache identified in Godot 4.6.3. These are optional 3D features. It
-retains the default sky and fog caches, preserves unknown group hashes
-and writes the directory in path order with updated offsets.
+The normalizer also skips eight exact FSR2 caches and two optional 3D sky
+caches in Godot 4.6.3. The procedural sky key starts with `e105b1e0`.
+All six variants of `6b847b83` use a 112-byte material buffer and a texture
+in descriptor set 1. The retained default sky (`de678811`) needs no material
+bindings. The clear-color fog shader (`03e3b11c`) needs just one 16-byte
+buffer. The normalizer preserves unknown group hashes and writes the
+directory in path order with updated offsets.
 Windowed startup fails validation on a clustered, FSR2 or sky
 shader cache miss. Recheck the selection if the game gains 3D scenes,
 upscaling, motion vectors, lightmaps or advanced lighting. Receipts and

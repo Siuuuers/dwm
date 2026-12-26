@@ -26,6 +26,7 @@ OPTIONAL_3D_CACHES = frozenset({
     b'.godot/shader_cache/Fsr2RcasPassShaderRD/b2b9c2dbcf61b422fa22aadbfefd75dcf73120ffcc9b6d6b3ae251a1c3b091a7/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
     b'.godot/shader_cache/Fsr2ReconstructPreviousDepthPassShaderRD/696549826dfa212243f6aaca43553fe1b4e35f3b0f848a30cac71af75c979104/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
     b'.godot/shader_cache/Fsr2TcrAutogenPassShaderRD/1ddf023abd1d246190d528e8d06b38da222148c759ca42852bd25aa4d9dc48cb/087916079fba7c625e62b0c2cca570e0fb87c99a.d3d12.cache',
+    b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/6b847b83944af8d9a9af91a0871566e6070998ca.d3d12.cache',
     b'.godot/shader_cache/SkyShaderRD/21f924306eb18caac3ace30e495c78ba40ae7b2f490d5e4f3b13a79479216b9c/e105b1e014f9523daf8d734c2f2dc115ba341902.d3d12.cache',
 })
 
