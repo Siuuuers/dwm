@@ -442,3 +442,35 @@ func test_only_empty_containers_can_close_where_the_first_item_is_expected() -> 
 			assert_eq(result.get("code"), sample[2])
 			assert_eq(result.get("line"), 2 if gap == "\r\n" else 1)
 			assert_eq(result.get("column"), 1 if gap == "\r\n" else prefix.length() + 1)
+
+
+func test_only_identical_frozen_objects_share_storage_within_one_document() -> void:
+	var prefix := '{"id":"' + "雪".repeat(70) + '","items":['
+	var first := prefix + '{"n":1}]}'
+	var second := prefix + '{"n":2}]}'
+	var text := " ".repeat(8192) + '{"rows":[' + first + ',' + first + ',' + second + ']}'
+	var parsed: Dictionary = _strict.parse_object(text, true)
+	assert_true(parsed.ok)
+	if not parsed.ok: return
+	var rows: Array = parsed.value.rows
+	assert_same(rows[0], rows[1])
+	assert_true(rows[0].items.is_read_only())
+	assert_true(rows[1].items[0].is_read_only())
+	assert_eq(rows[2].items[0].n, 2)
+	assert_not_same(rows[0], _strict.parse_object(text, true).value.rows[0])
+	var editable: Array = _strict.parse_object(text).value.rows
+	assert_eq(editable, rows)
+	editable[0].items[0].n = 3
+	assert_eq(editable[1].items[0].n, 1)
+	assert_eq(rows[0].items[0].n, 1)
+
+
+func test_frozen_object_reuse_preserves_strict_errors_after_matching_prefixes() -> void:
+	var prefix := '{"id":"' + "a".repeat(70) + '","value":'
+	var valid := prefix + '"\\u96ea"}'
+	var head := " ".repeat(8192) + '{"rows":[' + valid + ',' + valid + ',\n'
+	for suffix: String in ['0,"id":1}]}', '"\\q"}]}', '01}]}', '"\\u96ea"', '"\\u96ea"}x]}']:
+		var text := head + prefix + suffix
+		var expected: Dictionary = _strict.parse_object(text)
+		assert_false(expected.ok)
+		assert_eq(_strict.parse_object(text, true), expected)
