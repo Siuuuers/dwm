@@ -246,16 +246,15 @@ static func normalize_scene_content(snapshot: Dictionary, trusted: bool = false)
 	if not progress_error.is_empty(): return _fail(&"invalid_gameplay", progress_error)
 	var selected := SCENE_MANIFEST.scene_contract_tables()
 	if not selected.ok: return selected
-	if not trusted and candidate.scene.registration_sha256 == SCENE_MANIFEST.scene_registration_fingerprint():
+	var current_registration: bool = candidate.scene.registration_sha256 == SCENE_MANIFEST.scene_registration_fingerprint()
+	if not trusted and current_registration:
 		var current := validate_current_scene(candidate.scene, selected.bundle)
 		if not current.ok: return current
 		var binding := _validate_scene_challenge_binding(candidate.scene, gameplay, selected.bundle)
 		if not binding.ok: return binding
-		var reading: Dictionary = SCENE_READING.expanded_checkpoint_view(candidate.narrative_checkpoint)
-		if not reading.ok: return reading
 	var recovered_line := ""
-	if not trusted or candidate.scene.registration_sha256 != SCENE_MANIFEST.scene_registration_fingerprint():
-		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint)
+	if not trusted or not current_registration:
+		var normalized: Dictionary = SCENE_READING.normalize_player_checkpoint(candidate.narrative_checkpoint, current_registration)
 		if not normalized.ok: return normalized
 		var reading: Dictionary = normalized.value.checkpoint
 		var scene: Dictionary = candidate.scene

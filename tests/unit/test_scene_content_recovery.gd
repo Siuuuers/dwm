@@ -83,6 +83,21 @@ func _project_save(checkpoint: Dictionary) -> Dictionary:
 	return saved.value.merged({"frozen_context": expanded.value.reading_session.ledger.entry_contexts.values()[0],
 		"transaction_id": saved.value.reading_session.occurrence_id}, true).duplicate(true)
 
+func test_current_checkpoint_normalization_matches_separate_restore_and_checks_the_wrapper() -> void:
+	_install(_source())
+	for held: bool in [false, true]:
+		var saved := _saved_second(held)
+		var expected := SESSION.normalize_player_checkpoint(saved.duplicate(true))
+		assert_true(expected.ok, str(expected))
+		assert_eq(SESSION.normalize_player_checkpoint(saved, true), expected)
+		var broken := saved.duplicate(true)
+		broken.frozen_context.presentation.fields.admission_receipt_id = "wrong"
+		assert_eq(SESSION.normalize_player_checkpoint(broken, true).code, &"reading_context_invalid")
+		var invalid := saved.duplicate(true)
+		invalid.reading_session.publication_serial = 0
+		assert_eq(SESSION.normalize_player_checkpoint(invalid, true), SESSION.expanded_checkpoint_view(invalid))
+		assert_false(SESSION.normalize_player_checkpoint(invalid, true).ok)
+
 func test_wording_and_insertion_keep_saved_moment_and_only_encountered_history() -> void:
 	_install(_source())
 	var saved := _saved_second()

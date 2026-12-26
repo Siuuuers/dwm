@@ -286,11 +286,16 @@ static func player_checkpoint_view(checkpoint: Dictionary) -> Dictionary:
 	if not projected.ok: return projected
 	return {"ok": true, "value": checkpoint.merged({"reading_session": projected.value}, true)}
 
-static func normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
+static func normalize_player_checkpoint(checkpoint: Dictionary, validate_original: bool = false) -> Dictionary:
+	if validate_original:
+		var expanded := expanded_checkpoint_view(checkpoint)
+		if not expanded.ok: return expanded
+		if expanded.has("session") and checkpoint.reading_session.boundary == "line":
+			return expanded.session._normalize_player_checkpoint(checkpoint, true)
 	var session: RefCounted = load("res://scripts/narrative/SoloReadingSession.gd").new()
 	return session._normalize_player_checkpoint(checkpoint)
 
-func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
+func _normalize_player_checkpoint(checkpoint: Dictionary, restored_line: bool = false) -> Dictionary:
 	var saved: Variant = checkpoint.get("reading_session")
 	if not saved is Dictionary or saved.get("schema_version") != 7:
 		return _fail(&"reading_checkpoint_invalid")
@@ -382,11 +387,12 @@ func _normalize_player_checkpoint(checkpoint: Dictionary) -> Dictionary:
 				current.captions = [tail.merged({"line_id": preceding.value.line_id}, true)]
 				current.history_sections = saved.history_sections.duplicate()
 				current.history_sections[-1] = current.history_sections.back().merged({"last_line_id": preceding.value.line_id}, true)
-	var restored: Dictionary = restore_player(current, current.entry_id)
-	if not restored.ok and current.boundary == "between_entries":
-		current.boundary = "line"
-		restored = restore_player(current, current.entry_id)
-	if not restored.ok: return restored
+	if not restored_line or current.story_day != saved.story_day:
+		var restored: Dictionary = restore_player(current, current.entry_id)
+		if not restored.ok and current.boundary == "between_entries":
+			current.boundary = "line"
+			restored = restore_player(current, current.entry_id)
+		if not restored.ok: return restored
 	var result := {"entry_id": current.entry_id, "content_version": catalogue[current.entry_id].content_version,
 		"manifest_fingerprint": fingerprint, "frozen_context": ledger.check_session_view(
 			current.session_token, current.entry_id, current.occurrence_id).value, "reading_session": current,
