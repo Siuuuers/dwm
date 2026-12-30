@@ -191,6 +191,8 @@ $suites = @{
         'tests/unit/test_dating_presentation_port.gd'
     )
     minesweeper = @(
+        'tests/unit/test_minesweeper_board_schema.gd'
+        'tests/unit/test_desktop_board_performance.gd'
         'tests/unit/test_minesweeper_shell.gd'
         'tests/unit/test_minesweeper_no_guess_verifier.gd'
         'tests/unit/test_minesweeper_theme.gd'
@@ -293,6 +295,10 @@ $suites = @{
         'tests/unit/tooling/test_phase2r_closeout_sentinel.gd'
     )
     reading_delivery = @(
+        'tests/unit/test_day7_auto_reading.gd'
+        'tests/unit/test_day7_prelude_input.gd'
+        'tests/unit/test_pause_input_custody.gd'
+        'tests/unit/test_shared_confirmation_input.gd'
         'tests/unit/test_startup_route_publication.gd'
         # Retired health/pressure effects: exact nine-case file remains on pinned PR5.
         'tests/unit/test_hospital_frozen_context.gd'
@@ -524,6 +530,13 @@ if (-not (Test-Path -LiteralPath $report)) { throw 'GUT did not produce its JUni
 $executed = $xml.SelectNodes('//testcase').Count
 if ($executed -eq 0) { throw 'GUT did not report any executed tests.' }
 if ($xml.SelectNodes('//failure | //error').Count -ne 0) { throw 'GUT reported test failures.' }
+# A partial GUT run can exit successfully after loading only some requested files.
+$passedScripts = @($xml.SelectNodes('//testcase') | Where-Object {
+    $_.GetAttribute('status') -ceq 'pass' -and [int]$_.GetAttribute('assertions') -gt 0
+} | ForEach-Object { $_.GetAttribute('classname') } | Sort-Object -Unique)
+foreach ($script in $suites[$Suite]) {
+    if ($script -cnotin $passedScripts) { throw "No passing assertions reported for $script in $Suite" }
+}
 if ($Suite -in @('dtl_first_authoring', 'scene_inline_presentation') -or $Suite.StartsWith('scene_inline_audio') -or $Suite.StartsWith('save_ink_') -or $Suite.StartsWith('scene_transition_') -or $Suite.StartsWith('shop_cosmetic_') -or $contentUpdate -or $Suite -in @('bilingual_reading', 'bilingual_choices', 'dialogue_library', 'self_talk_choices', 'authored_self_talk_choices', 'named_presentation', 'scene_checkpoint_ack', 'scene_owner_composition', 'scene_content_contracts', 'scene_contacts', 'scene_current_creation', 'scene_current_frames', 'scene_current_challenge', 'scene_current_snapshot', 'scene_passage_connected', 'scene_passage_catalogue', 'scene_audio_connected', 'scene_save_metadata', 'scene_player_position', 'scene_native_restore', 'scene_day_history', 'scene_later_caption', 'scene_caption_challenge', 'scene_same_day_supportz', 'scene_desktop_first_reveal', 'scene_round_checkpoint', 'scene_shop_checkpoint', 'scene_story_localization', 'scene_controls_localization', 'scene_apps', 'scene_computer', 'current_title', 'scene_backup_inspection', 'scene_progress_schema', 'authored_week', 'scene_five_outcomes', 'timeline_resources', 'backup_presentation', 'profile_parse', 'backup_current_build', 'current_quick_load', 'scene_direct_controls')) {
     foreach ($case in $xml.SelectNodes('//testcase')) {
         if ($case.GetAttribute('classname') -cnotin $suites[$Suite] -or

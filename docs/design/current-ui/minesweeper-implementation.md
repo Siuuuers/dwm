@@ -68,14 +68,16 @@ completion tests retain their assertions and now use the accepted 8×8 beginner
 layout. The public-query suite proves that changing hidden mine positions without
 changing public facts cannot change the projection.
 
-The actual OpenGL renderer produces six cell atlases: three locales and two
-palettes, each containing 100/125/150 percent and ordinary/Large rows. Across all
-288 rendered numeral cases it compares the numbered cell against a blank reference
-over the entire cell allocation; any ink outside its fixed aperture fails. The
-renderer saves failure images as well as successful ones. Headless GUT tests alone
-do not establish drawing correctness: the first GPU run caught a flag-array type
-error and the Chinese 150-percent baseline overflow, both corrected before the
-successful capture. No font shrinking or clipping was used.
+The OpenGL check renders 20 cell atlases across five locales, two palettes
+and both font styles. Each includes 100/125/150 percent and ordinary/Large
+rows. All 960 numerals must be distinct within their row, use contextual ink
+and fit their bounds relative to a blank cell. The ordinary 24-pixel and Large
+32-pixel mark widths stay fixed. At 150 percent Fusion Pixel uses nine rows
+at 3x. The check requires all 27 ink rows at their measured baseline, inside
+the focus outline. Other numerals retain the original 24/32-pixel bounds.
+The test also counts draw signals on a mounted 22×22 grid. Repeating a frozen
+projection must draw no cells. Adding or removing a flag must redraw only the
+target and restore the original pixels on removal.
 
 Checked-in evidence and the exact test invocation ledger accompany the checkpoint
 under `evidence/minesweeper_cells`. These are component and integration proofs;
