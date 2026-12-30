@@ -2,12 +2,17 @@ extends Control
 
 const TYPOGRAPHY := preload("res://scripts/ui/UiTypography.gd")
 const BUSY_COPY := {
-	"en": {"loading": "Loading", "preparing": "Preparing your account", "starting": "Starting your desktop", "retrying": "Resuming startup"},
-	"zh-CN": {"loading": "正在加载", "preparing": "正在准备账户", "starting": "正在启动桌面", "retrying": "正在恢复启动"},
-	"zh-HK": {"loading": "正在載入", "preparing": "正在準備帳戶", "starting": "正在啟動桌面", "retrying": "正在恢復啟動"},
-	"ja": {"loading": "読み込み中", "preparing": "アカウントを準備中", "starting": "デスクトップを起動中", "retrying": "起動を再試行中"},
-	"ko": {"loading": "불러오는 중", "preparing": "계정 준비 중", "starting": "데스크톱 시작 중", "retrying": "시작 다시 시도 중"},
+	"en": {"loading": "Loading", "preparing": "Preparing your account", "starting": "Starting the story", "retrying": "Resuming startup"},
+	"zh-CN": {"loading": "正在加载", "preparing": "正在准备账户", "starting": "正在开始故事", "retrying": "正在恢复启动"},
+	"zh-HK": {"loading": "正在載入", "preparing": "正在準備帳戶", "starting": "正在開始故事", "retrying": "正在恢復啟動"},
+	"ja": {"loading": "読み込み中", "preparing": "アカウントを準備中", "starting": "物語を開始中", "retrying": "起動を再試行中"},
+	"ko": {"loading": "불러오는 중", "preparing": "계정 준비 중", "starting": "이야기 시작 중", "retrying": "시작 다시 시도 중"},
 }
+const COMPLETION := {
+	"en": "Story complete.", "zh-CN": "故事已完结。", "zh-HK": "故事已完結。",
+	"ja": "物語が完結しました。", "ko": "이야기가 끝났습니다.",
+}
+var _completed := false
 var wordmark: Label
 var welcome: Label
 var status: Label
@@ -17,6 +22,12 @@ var _dot_started_us := 0
 var _dot_count := 1
 
 func _ready() -> void:
+	# The title is mounted afresh after Finish. Never infer completion from
+	# a saved slot, a Gallery unlock or an abandoned playthrough.
+	var game := get_node_or_null("/root/GameState")
+	if game != null:
+		var lifecycle: Dictionary = game.capture_run_lifecycle()
+		_completed = lifecycle.get("state") == "COMPLETED" and RunLifecycle.is_scene(lifecycle)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wordmark = _label("Wordmark", Vector2(104, 140), Vector2(752, 204))
 	wordmark.text = "DWM"
@@ -68,8 +79,8 @@ func _process(_delta: float) -> void:
 func _refresh_status() -> void:
 	if not is_instance_valid(status): return
 	var copy: String = BUSY_COPY[_locale].get(_stage, "")
-	status.visible = not copy.is_empty()
-	status.text = copy + ".".repeat(_dot_count) if status.visible else ""
+	status.visible = not copy.is_empty() or _completed
+	status.text = copy + ".".repeat(_dot_count) if not copy.is_empty() else (COMPLETION[_locale] if _completed else "")
 
 func _draw() -> void:
 	draw_rect(Rect2(112, 444, 144, 2), get_theme_color("focus", "Desktop"))

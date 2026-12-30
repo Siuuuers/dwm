@@ -148,6 +148,10 @@ func load_and_finish_passage_scene() -> void:
 		print("PASSAGE_FINISH_RESULTS " + JSON.stringify(finish_results))
 		return
 	saves._storage._file_ops = files
+	var welcome: Control = get_tree().current_scene._title_welcome
+	assert_true(welcome.status.is_visible_in_tree())
+	assert_eq(welcome.status.text, "Story complete.")
+	assert_false(welcome.is_processing(), "completion has no busy animation")
 	assert_eq(fault.refused, 0, "ordinary Finish never attempts a game-save write")
 	assert_eq(_autosave_sha256(), before, "Finish preserves the previous Autosave")
 	if not _ok(completed_capture): return

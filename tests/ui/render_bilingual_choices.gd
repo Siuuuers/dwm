@@ -46,6 +46,17 @@ func test_bilingual_choices_keep_one_option_and_one_branch() -> void:
 		assert_true(_caption().self_talk.get_global_rect().encloses(scroll.get_global_rect()))
 		assert_eq(bridge.capture_reading_checkpoint(false), before)
 		await _screenshot("bilingual-choices-%d" % percent)
+	# Simulate the next offer arriving before an intervening empty poll.
+	var payload: Dictionary = host._thought_options_offer.payload
+	scroll.scroll_horizontal = 10000
+	assert_gt(scroll.scroll_horizontal, 0)
+	var next := payload.duplicate(true)
+	next.opportunity_id = "TEST.next"
+	host._refresh_thought_options(next)
+	assert_eq(scroll.scroll_horizontal, 0, "new options start at the left edge")
+	host._refresh_thought_options(payload)
+	await get_tree().process_frame
+	assert_eq(bridge.capture_reading_checkpoint(false), before)
 	var second: Button = row.get_child(1)
 	second.grab_focus()
 	if not _ok(get_node("/root/LocalizationManager").set_locale("zh_HK")): return

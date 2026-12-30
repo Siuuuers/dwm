@@ -224,9 +224,8 @@ func create_current_title_scene() -> void:
 	ready_count = 0
 	menu = get_tree().current_scene
 	if not await _press(menu.get_node_or_null("%NewAccButton")): return
-	if is_instance_valid(menu) and is_instance_valid(menu._confirmation):
-		assert_eq(menu._confirmation.request.body, "The beginning is still here. Shall we enter again?")
-		if not await _press(menu._confirmation.confirm_button): return
+	assert_false(is_instance_valid(menu) and is_instance_valid(menu._confirmation),
+		"manual saves alone do not require replacement consent")
 	if not await _wait_first_caption(): return
 	var second: Dictionary = _current_proof()
 	assert_ne(second.source_run, proof.source_run, "each New Acc receives its own run identity")
