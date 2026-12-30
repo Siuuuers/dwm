@@ -73,14 +73,14 @@ func _run() -> void:
 	_menu.configure_new_acc_owner(_owner)
 	_view.add_child(_menu)
 	await _frames()
-	for language: String in ["en","zh_CN","zh_HK"]:
+	for language: String in ["en","zh_CN","zh_HK","ja","ko"]:
 		for percent: int in [100,125,150]:
 			await _sample(language,percent)
 			if not _failures.is_empty():
 				_finish()
 				return
 	await _edge_cases()
-	for language: String in ["en","zh_CN","zh_HK"]:
+	for language: String in ["en","zh_CN","zh_HK","ja","ko"]:
 		for percent: int in [100,125,150]:
 			await _startup_sample(language,percent)
 			if not _failures.is_empty():
@@ -108,7 +108,7 @@ func _sample(language: String, percent: int) -> void:
 	_check(_owner.commits.size() == before_commits, "opening release cannot consent")
 	_check(sheet.cancel_button.has_focus(), "replacement begins on Cancel")
 	_check(sheet.request.warning and sheet.confirm_button.risk == "danger", "replacement uses Warning and Danger Start")
-	_check(sheet.request.body == _menu.NEW_ACC_COPY[_menu._locale][1], "Autosave replacement exact copy")
+	_check(sheet.request.body == _menu.SAVED_START_COPY[_menu._locale], "Autosave replacement exact copy")
 	_measure(sheet,percent)
 	_capture("%s-%d-consent.png" % [language,percent])
 	var before_prepares := _owner.prepares
@@ -150,7 +150,7 @@ func _edge_cases() -> void:
 	_owner.autosave = false
 	await _menu._on_new_acc_pressed()
 	await _frames()
-	_check(_menu._confirmation.request.body == _menu.NEW_ACC_COPY.en[1],"live-only replacement shows the shared consent copy")
+	_check(_menu._confirmation.request.body == _menu.NEW_ACC_COPY.en[1],"live replacement warns about unsaved progress")
 	await _key(KEY_ESCAPE)
 	_owner.live = false
 	_owner.next_commit = "ok"

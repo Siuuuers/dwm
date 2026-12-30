@@ -269,9 +269,12 @@ func _refresh_thought_options(payload: Dictionary) -> void:
 	var offer := {"payload": payload, "frontier": _thought_frontier, "locale": locale,
 		"secondary": secondary, "percent": percent, "font_style": font_style} if _choice_scroll.visible else {}
 	if _choice_scroll.visible and offer == _thought_options_offer: return
+	var same_offer: bool = not offer.is_empty() and _thought_options_offer.get("frontier") == _thought_frontier \
+		and _thought_options_offer.get("payload") == payload
+	if not same_offer: _choice_scroll.scroll_horizontal = 0
 	_thought_options_offer = offer
 	var children := _choice_list.get_children()
-	var focused := children.find(get_viewport().gui_get_focus_owner())
+	var focused := children.find(get_viewport().gui_get_focus_owner()) if same_offer else -1
 	for child: Node in children:
 		_choice_list.remove_child(child)
 		child.queue_free()

@@ -32,6 +32,7 @@ class DeferredSettings extends Control:
 
 class NewAccOwner extends RefCounted:
 	var requires_confirmation := true
+	var live := false
 	var prepares := 0
 	var commits := 0
 	var retries: Array[String] = []
@@ -40,7 +41,7 @@ class NewAccOwner extends RefCounted:
 	func prepare_new_run_action() -> Dictionary:
 		prepares += 1
 		return {"ok": true, "value": {"token": "prepared-lifetime", "requires_confirmation": requires_confirmation,
-			"replaces_autosave": true, "replaces_live": false}}
+			"replaces_autosave": true, "replaces_live": live}}
 	func commit_prepared_new_run(_token: String) -> Dictionary:
 		commits += 1
 		if on_commit.is_valid(): on_commit.call()
@@ -182,6 +183,13 @@ func test_replacement_opens_consent_without_busy_frame_wait() -> void:
 	assert_eq(save_owner.prepares, 1)
 	assert_true(is_instance_valid(menu._confirmation))
 	assert_false(menu._title_welcome.status.visible)
+	assert_eq(menu._confirmation.request.body, "Your autosave and manual saves will stay intact. Start from the beginning?")
+	assert_eq(save_owner.commits, 0)
+
+func test_unsaved_progress_warning_takes_precedence_over_autosave() -> void:
+	save_owner.live = true
+	menu._new_acc_button.pressed.emit()
+	assert_eq(menu._confirmation.request.body, "Starting over discards unsaved progress. Your existing saves stay intact.")
 	assert_eq(save_owner.commits, 0, "Replacement still needs consent")
 
 func test_fresh_start_presents_busy_once_and_ignores_duplicate_press() -> void:
@@ -189,7 +197,7 @@ func test_fresh_start_presents_busy_once_and_ignores_duplicate_press() -> void:
 	var drawn := [false]
 	var observe_draw := func():
 		if is_instance_valid(menu) and menu._title_welcome.status.visible:
-			drawn[0] = menu._title_welcome.status.text.begins_with("Starting your desktop")
+			drawn[0] = menu._title_welcome.status.text.begins_with("Starting the story")
 	RenderingServer.frame_post_draw.connect(observe_draw)
 	save_owner.on_commit = func():
 		if DisplayServer.get_name() != "headless":
@@ -197,7 +205,7 @@ func test_fresh_start_presents_busy_once_and_ignores_duplicate_press() -> void:
 	menu._new_acc_button.pressed.emit()
 	assert_eq(save_owner.prepares, 1)
 	assert_eq(save_owner.commits, 0)
-	assert_eq(menu._title_welcome.status.text, "Starting your desktop.")
+	assert_eq(menu._title_welcome.status.text, "Starting the story.")
 	assert_eq(menu._new_acc_button.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_eq(menu._new_acc_button.focus_mode, Control.FOCUS_NONE)
 	menu._new_acc_button.pressed.emit()
@@ -216,7 +224,7 @@ func test_scene_change_during_busy_commit_cancels_preparation_without_starting()
 	await menu._on_new_acc_pressed()
 	menu._confirmation.confirm_button.pressed.emit()
 	assert_eq(save_owner.commits, 0)
-	assert_eq(menu._title_welcome.status.text, "Starting your desktop.")
+	assert_eq(menu._title_welcome.status.text, "Starting the story.")
 	_show_destination(true)
 	for frame in 3: await get_tree().process_frame
 	assert_eq(save_owner.commits, 0, "retired title cannot commit after the rendered busy frame")
