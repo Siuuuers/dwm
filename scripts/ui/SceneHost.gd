@@ -269,8 +269,6 @@ func _refresh_thought_options(payload: Dictionary) -> void:
 	var offer := {"payload": payload, "frontier": _thought_frontier, "locale": locale,
 		"secondary": secondary, "percent": percent, "font_style": font_style} if _choice_scroll.visible else {}
 	if _choice_scroll.visible and offer == _thought_options_offer: return
-	# Preserve the selected option during a translation or size change only.
-	# A new offer must start at its first option, even after a horizontal swipe.
 	var same_offer: bool = not offer.is_empty() and _thought_options_offer.get("frontier") == _thought_frontier \
 		and _thought_options_offer.get("payload") == payload
 	if not same_offer: _choice_scroll.scroll_horizontal = 0

@@ -22,8 +22,6 @@ var _dot_started_us := 0
 var _dot_count := 1
 
 func _ready() -> void:
-	# The title is mounted afresh after Finish. Never infer completion from
-	# a saved slot, a Gallery unlock or an abandoned playthrough.
 	var game := get_node_or_null("/root/GameState")
 	if game != null:
 		var lifecycle: Dictionary = game.capture_run_lifecycle()
