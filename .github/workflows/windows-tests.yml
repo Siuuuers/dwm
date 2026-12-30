@@ -851,13 +851,13 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v7
-        if: ${{ !startsWith(matrix.suite, 'scene_content_update_') && !contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load","scene_desktop_first_reveal"]'), matrix.suite) }}
+        if: ${{ !startsWith(matrix.suite, 'scene_content_update_') && !contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load","scene_desktop_first_reveal","scene_progress_schema"]'), matrix.suite) }}
         with:
           # Defer credential removal until the post-job cleanup, after the
           # malformed gitlinks are removed from this disposable runner's index.
           persist-credentials: true
-      - name: Check out startup, Load and content-update inputs
-        if: startsWith(matrix.suite, 'scene_content_update_') || contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load","scene_desktop_first_reveal"]'), matrix.suite)
+      - name: Check out startup, Load, schema and content-update inputs
+        if: startsWith(matrix.suite, 'scene_content_update_') || contains(fromJSON('["scene_current_frames","scene_current_creation","current_title","current_quick_load","scene_desktop_first_reveal","scene_progress_schema"]'), matrix.suite)
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
@@ -1458,6 +1458,33 @@ jobs:
           captures = list(output.glob('*.png'))
           assert len(captures) == report['captures'] and all(path.stat().st_size > 0 for path in captures)
           PY
+      - name: Verify desktop navigation and board rendering
+        if: ${{ !cancelled() && steps.desktop-import.outcome == 'success' }}
+        timeout-minutes: 6
+        env:
+          DWM_RENDER_OUTPUT: ${{ github.workspace }}/.godot/ci/desktop-scaling/board
+        run: |
+          mkdir -p "$DWM_RENDER_OUTPUT"
+          for probe in desktop board; do
+            export DWM_TEST_ROOT="$GITHUB_WORKSPACE/.godot/phase2r_tests/$probe"
+            export XDG_DATA_HOME="$GITHUB_WORKSPACE/.godot/ci/$probe-user/data"
+            mkdir -p "$DWM_TEST_ROOT" "$XDG_DATA_HOME"
+            log="$DWM_RENDER_OUTPUT/$probe.log"
+            if [[ "$probe" == desktop ]]; then
+              "$GODOT_CONSOLE_PATH" --headless --log-file "$log" --script res://tests/desktop_shell/test_desktop_shell.gd
+              grep -Fx 'DESKTOP_SHELL_PASS' "$log"
+            else
+              xvfb-run -a -s '-screen 0 1920x1080x24' "$GODOT_CONSOLE_PATH" \
+                --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+                --log-file "$log" --script res://tests/ui/render_minesweeper_cells.gd
+              grep '^NUMERAL_BOUNDS_VERIFIED ' "$log"
+              grep '^GRID_REDRAWS_VERIFIED ' "$log"
+              test "$(find "$DWM_RENDER_OUTPUT" -name '*.png' -size +0c | wc -l)" -eq 20
+            fi
+            if grep -E 'SCRIPT ERROR:|ERROR: Failed to load|Unicode parsing error|Unexpected NUL character' "$log"; then
+              exit 1
+            fi
+          done
       - name: Upload rendered evidence
         if: always()
         uses: actions/upload-artifact@v4
